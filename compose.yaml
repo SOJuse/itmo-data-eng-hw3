@@ -1,0 +1,42 @@
+services:
+  # новые тома создаются от root, а RustFS работает под uid 10001
+  disks-init:
+    image: rustfs/rustfs:1.0.6
+    user: root
+    entrypoint: ["sh", "-c", "chown 10001:10001 /data/disk1 /data/disk2 /data/disk3 /data/disk4"]
+    volumes:
+      - disk1:/data/disk1
+      - disk2:/data/disk2
+      - disk3:/data/disk3
+      - disk4:/data/disk4
+
+  rustfs:
+    depends_on:
+      disks-init:
+        condition: service_completed_successfully
+    image: rustfs/rustfs:1.0.6
+    container_name: rustfs
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      RUSTFS_VOLUMES: /data/disk{1...4}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_ACCESS_KEY: rustfsadmin
+      RUSTFS_SECRET_KEY: rustfsadmin
+      # все 4 папки на одном физическом SSD, без этого RustFS не стартует
+      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
+    # именованные тома, а не папки Windows: на 9p-маунтах RustFS падает на rename при multipart
+    volumes:
+      - disk1:/data/disk1
+      - disk2:/data/disk2
+      - disk3:/data/disk3
+      - disk4:/data/disk4
+
+volumes:
+  disk1:
+  disk2:
+  disk3:
+  disk4:
