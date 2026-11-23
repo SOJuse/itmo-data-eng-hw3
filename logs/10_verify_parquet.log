@@ -1,0 +1,56 @@
+$ C:/Users/sojuse/Desktop/ITMO-учеба/предметы/inzhdan/dz3/.venv/Scripts/python.exe -m hhmr.verify --duck results/profile/duckdb_parquet
+# 2026-11-23T23:58:40+03:00
+s3://hh-lake/results/mapreduce vs s3://hh-lake/results/profile/duckdb_parquet
+k=1 skills_k1: mapreduce rows=1501 sum=30825 | duckdb rows=1501 sum=30825 | mismatched keys=0
+   mr= 3208 duck= 3208  javascript
+   mr= 2346 duck= 2346  typescript
+   mr= 1970 duck= 1970  react
+   mr= 1696 duck= 1696  git
+   mr= 1335 duck= 1335  html
+   mr= 1119 duck= 1119  css
+   mr=  952 duck=  952  html5
+   mr=  934 duck=  934  css3
+   mr=  736 duck=  736  vue.js
+   mr=  715 duck=  715  redux
+k=2 pairs_k2: mapreduce rows=23474 sum=122408 | duckdb rows=23474 sum=122408 | mismatched keys=0
+   mr= 1659 duck= 1659  javascript + typescript
+   mr= 1418 duck= 1418  javascript + react
+   mr= 1327 duck= 1327  react + typescript
+   mr= 1306 duck= 1306  git + javascript
+   mr= 1065 duck= 1065  html + javascript
+   mr=  913 duck=  913  css + javascript
+   mr=  846 duck=  846  css + html
+   mr=  793 duck=  793  git + typescript
+   mr=  780 duck=  780  html5 + javascript
+   mr=  757 duck=  757  css3 + javascript
+k=3 triples_k3: mapreduce rows=164430 sum=404978 | duckdb rows=164430 sum=404978 | mismatched keys=0
+   mr=  951 duck=  951  javascript + react + typescript
+   mr=  692 duck=  692  css + html + javascript
+   mr=  609 duck=  609  git + javascript + typescript
+   mr=  569 duck=  569  css3 + html5 + javascript
+   mr=  561 duck=  561  git + javascript + react
+   mr=  515 duck=  515  git + html + javascript
+   mr=  489 duck=  489  javascript + react + redux
+   mr=  479 duck=  479  react + redux + typescript
+   mr=  452 duck=  452  git + html5 + javascript
+   mr=  449 duck=  449  html + javascript + typescript
+рост числа сочетаний: вакансия с n навыками даёт C(n,2) пар и C(n,3) троек
+┌───────────┬────────┬────────┬────────┬────────┬──────────┬───────┐
+│ vacancies │ sum_c1 │ sum_c2 │ sum_c3 │ avg_n  │ median_n │ max_n │
+│   int64   │ int128 │ int128 │ int128 │ double │  double  │ int64 │
+├───────────┼────────┼────────┼────────┼────────┼──────────┼───────┤
+│      4577 │  30825 │ 122408 │ 404978 │   6.73 │      6.0 │    30 │
+└───────────┴────────┴────────┴────────┴────────┴──────────┴───────┘
+
+┌────────────────────┬───────────┬────────┬─────────┐
+│ skills_per_vacancy │ vacancies │ pairs  │ triples │
+│      varchar       │   int64   │ int128 │ int128  │
+├────────────────────┼───────────┼────────┼─────────┤
+│ 1-5                │      2079 │  12179 │    9806 │
+│ 6-10               │      1872 │  48487 │   98872 │
+│ 11-15              │       486 │  35312 │  127083 │
+│ 16-20              │       102 │  15010 │   79207 │
+│ 21+                │        38 │  11420 │   90010 │
+└────────────────────┴───────────┴────────┴─────────┘
+
+RESULT: MapReduce == DuckDB

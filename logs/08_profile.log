@@ -1,0 +1,29 @@
+# 2026-11-23T23:54:51+03:00, 12 logical CPU
+naive_pandas run 1:  13.14 s, peak RSS  1886.8 MiB
+naive_pandas run 2:  13.41 s, peak RSS  1891.6 MiB
+naive_pandas run 3:  13.21 s, peak RSS  1885.7 MiB
+naive_pandas SUMMARY: time mean 13.25 s (min 13.14, max 13.41), peak RSS mean 1888.0 MiB (min 1885.7, max 1891.6)
+duckdb_sql run 1:   7.27 s, peak RSS  1057.7 MiB
+duckdb_sql run 2:   6.94 s, peak RSS  1047.6 MiB
+duckdb_sql run 3:   6.87 s, peak RSS  1119.2 MiB
+duckdb_sql SUMMARY: time mean 7.02 s (min 6.87, max 7.27), peak RSS mean 1074.8 MiB (min 1047.6, max 1119.2)
+duckdb_sql_parquet run 1:   1.67 s, peak RSS   123.5 MiB
+duckdb_sql_parquet run 2:   1.45 s, peak RSS   125.1 MiB
+duckdb_sql_parquet run 3:   1.45 s, peak RSS   121.7 MiB
+duckdb_sql_parquet SUMMARY: time mean 1.52 s (min 1.45, max 1.67), peak RSS mean 123.4 MiB (min 121.7, max 125.1)
+mapreduce_w1 run 1:  19.52 s, peak RSS   259.4 MiB
+mapreduce_w1 run 2:  19.25 s, peak RSS   265.3 MiB
+mapreduce_w1 run 3:  19.33 s, peak RSS   266.0 MiB
+mapreduce_w1 SUMMARY: time mean 19.37 s (min 19.25, max 19.52), peak RSS mean 263.6 MiB (min 259.4, max 266.0)
+mapreduce_w4 run 1:  11.79 s, peak RSS   651.8 MiB
+mapreduce_w4 run 2:  11.48 s, peak RSS   666.6 MiB
+mapreduce_w4 run 3:  11.57 s, peak RSS   688.7 MiB
+mapreduce_w4 SUMMARY: time mean 11.61 s (min 11.48, max 11.79), peak RSS mean 669.0 MiB (min 651.8, max 688.7)
+mapreduce_w8 run 1:  11.55 s, peak RSS  1171.3 MiB
+mapreduce_w8 run 2:  11.55 s, peak RSS  1202.1 MiB
+mapreduce_w8 run 3:  11.72 s, peak RSS  1240.4 MiB
+mapreduce_w8 SUMMARY: time mean 11.61 s (min 11.55, max 11.72), peak RSS mean 1204.6 MiB (min 1171.3, max 1240.4)
+mapreduce_w4_no_prefilter run 1:  11.92 s, peak RSS   710.9 MiB
+mapreduce_w4_no_prefilter run 2:  11.79 s, peak RSS   671.9 MiB
+mapreduce_w4_no_prefilter run 3:  11.91 s, peak RSS   685.9 MiB
+mapreduce_w4_no_prefilter SUMMARY: time mean 11.87 s (min 11.79, max 11.92), peak RSS mean 689.6 MiB (min 671.9, max 710.9)

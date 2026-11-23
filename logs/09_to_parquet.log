@@ -1,0 +1,9 @@
+$ python scripts/to_parquet.py
+s3://hh-lake/curated/it_vacancies_2024.parquet: 169030666 bytes, 10.5 s
+┌────────┐
+│  rows  │
+│ int64  │
+├────────┤
+│ 229388 │
+└────────┘
+
