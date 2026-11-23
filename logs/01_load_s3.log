@@ -1,0 +1,21 @@
+$ .venv/Scripts/python.exe scripts/load_s3.py
+# 2026-11-23T23:47:42+03:00
+s3://hh-lake/raw/it_vacancies_2024.csv already there, 847619384 bytes
+   847619384  2026-11-23 20:45  raw/it_vacancies_2024.csv
+         678  2026-11-23 20:47  results/analysis/pairs_down.csv
+         588  2026-11-23 20:47  results/analysis/pairs_up.csv
+         946  2026-11-23 20:47  results/analysis/regions_frameworks.csv
+         769  2026-11-23 20:47  results/analysis/regions_pairs.csv
+         604  2026-11-23 20:47  results/analysis/regions_skills.csv
+         341  2026-11-23 20:47  results/analysis/regions_summary.csv
+         552  2026-11-23 20:47  results/analysis/regions_triples.csv
+         386  2026-11-23 20:47  results/analysis/skills_down.csv
+         309  2026-11-23 20:47  results/analysis/skills_up.csv
+         887  2026-11-23 20:47  results/analysis/triples_down.csv
+         962  2026-11-23 20:47  results/analysis/triples_up.csv
+      627149  2026-11-23 20:46  results/duckdb/pairs_k2.csv
+       28972  2026-11-23 20:46  results/duckdb/skills_k1.csv
+     5726377  2026-11-23 20:46  results/duckdb/triples_k3.csv
+      626867  2026-11-23 20:45  results/mapreduce/pairs_k2.csv
+       28964  2026-11-23 20:45  results/mapreduce/skills_k1.csv
+     5724127  2026-11-23 20:45  results/mapreduce/triples_k3.csv
