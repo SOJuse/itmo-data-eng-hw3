@@ -1,0 +1,37 @@
+$ .venv/Scripts/python.exe -m hhmr.duck
+# 2026-11-23T23:47:55+03:00
+variant vacancies: 6083, with skills: 4577, load 5.5 s
+saved s3://hh-lake/results/duckdb/skills_k1.csv: 1501 rows, sum n = 30825, 0.0 s
+    3208  javascript
+    2346  typescript
+    1970  react
+    1696  git
+    1335  html
+    1119  css
+     952  html5
+     934  css3
+     736  vue.js
+     715  redux
+saved s3://hh-lake/results/duckdb/pairs_k2.csv: 23474 rows, sum n = 122408, 0.1 s
+    1659  javascript + typescript
+    1418  javascript + react
+    1327  react + typescript
+    1306  git + javascript
+    1065  html + javascript
+     913  css + javascript
+     846  css + html
+     793  git + typescript
+     780  html5 + javascript
+     757  css3 + javascript
+saved s3://hh-lake/results/duckdb/triples_k3.csv: 164430 rows, sum n = 404978, 0.4 s
+     951  javascript + react + typescript
+     692  css + html + javascript
+     609  git + javascript + typescript
+     569  css3 + html5 + javascript
+     561  git + javascript + react
+     515  git + html + javascript
+     489  javascript + react + redux
+     479  react + redux + typescript
+     452  git + html5 + javascript
+     449  html + javascript + typescript
+done: total 6.0 s

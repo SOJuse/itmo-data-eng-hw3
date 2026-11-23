@@ -1,0 +1,159 @@
+$ .venv/Scripts/python.exe -m hhmr.analysis
+# 2026-11-23T23:48:27+03:00
+
+## База
+ vacancies  with_skills  with_salary_rur  with_salary_and_skills  median_salary     p25      p75
+      6083         4577             2392                    1993       135000.0 87000.0 200000.0
+
+## Навыки выше медианы варианта (n_sal >= 30)
+    skill  n_sal  median_skill  delta_vs_all
+     rxjs     38      209725.0       74725.0
+websocket     30      200000.0       65000.0
+     mobx     44      170000.0       35000.0
+   docker    101      160000.0       25000.0
+  angular    141      155000.0       20000.0
+angularjs     87      150000.0       15000.0
+     jest     39      150000.0       15000.0
+     nuxt     48      150000.0       15000.0
+   python     30      150000.0       15000.0
+    redux    295      150000.0       15000.0
+
+## Навыки ниже медианы варианта (n_sal >= 30)
+                  skill  n_sal  median_skill  delta_vs_all
+             1с-битрикс     34       67300.0      -67700.0
+                   ajax     68       74475.0      -60525.0
+                 jquery    153       80000.0      -55000.0
+                    php    113       80000.0      -55000.0
+                    sql     53       80000.0      -55000.0
+   веб-программирование     57       85000.0      -50000.0
+                   java     30       88500.0      -46500.0
+кроссбраузерная верстка    129       90000.0      -45000.0
+                  figma    138      100000.0      -35000.0
+                  linux     64      100000.0      -35000.0
+
+## Пары, которые сильнее всего повышают медиану (n_sal >= 30)
+                 pair  n_sal  median_pair base_skill  median_base  uplift
+  frontend + react.js     32     211250.0   frontend     135000.0 76250.0
+    rxjs + typescript     35     215000.0 typescript     150000.0 65000.0
+    javascript + mobx     30     190000.0 javascript     130000.0 60000.0
+   frontend + reactjs     32     190000.0   frontend     135000.0 55000.0
+         mobx + react     34     190000.0      react     145000.0 45000.0
+react.js + typescript     77     195000.0 typescript     150000.0 45000.0
+        docker + html     30     147863.0       html     105000.0 42863.0
+        angular + css     43     145725.0        css     104400.0 41325.0
+     git + postgresql     35     160000.0        git     120900.0 39100.0
+       angular + css3     44     150000.0       css3     115000.0 35000.0
+
+## Пары, которые сильнее всего понижают медиану
+                             pair  n_sal  median_pair base_skill  median_base   uplift
+                ajax + javascript     58      71250.0 javascript     130000.0 -58750.0
+                    figma + react     39      87000.0      react     145000.0 -58000.0
+javascript + веб-программирование     38      72210.0 javascript     130000.0 -57790.0
+  react + кроссбраузерная верстка     42      88500.0      react     145000.0 -56500.0
+                 javascript + php     90      77500.0 javascript     130000.0 -52500.0
+              javascript + jquery    120      80000.0 javascript     130000.0 -50000.0
+       react + адаптивная верстка     44      95000.0      react     145000.0 -50000.0
+                       ajax + git     44      77500.0        git     120900.0 -43400.0
+                       css3 + php     51      75000.0       css3     115000.0 -40000.0
+                   html5 + jquery     75      75000.0      html5     115000.0 -40000.0
+
+## Тройки, которые сильнее всего повышают медиану (n_sal >= 25)
+                                                   triple  n_sal  median_triple                                    base_pair  median_base   uplift
+                              frontend + react + react.js     27       250000.0                             frontend + react     142500.0 107500.0
+                         frontend + react.js + typescript     25       250000.0                        frontend + typescript     150000.0 100000.0
+                         frontend + javascript + react.js     30       221250.0                        frontend + javascript     127500.0  93750.0
+                               angular + css + javascript     33       180000.0                             css + javascript     100050.0  79950.0
+                                docker + git + javascript     42       197500.0                             git + javascript     120000.0  77500.0
+                          frontend + javascript + reactjs     31       200000.0                        frontend + javascript     127500.0  72500.0
+                            git + javascript + postgresql     31       190000.0                             git + javascript     120000.0  70000.0
+                            react + react.js + typescript     31       212500.0                           react + typescript     150000.0  62500.0
+                                  css3 + javascript + spa     25       170000.0                            css3 + javascript     110000.0  60000.0
+typescript + адаптивная верстка + кроссбраузерная верстка     27       150000.0 адаптивная верстка + кроссбраузерная верстка      90000.0  60000.0
+
+## Тройки, которые сильнее всего понижают медиану
+                                      triple  n_sal  median_triple          base_pair  median_base   uplift
+                 javascript + jquery + react     26        82500.0 javascript + react     140000.0 -57500.0
+javascript + react + кроссбраузерная верстка     32        87500.0 javascript + react     140000.0 -52500.0
+     javascript + react + адаптивная верстка     33        90000.0 javascript + react     140000.0 -50000.0
+                     ajax + git + javascript     40        74475.0   git + javascript     120000.0 -45525.0
+                         figma + git + react     28        85000.0        git + react     130500.0 -45500.0
+       git + react + кроссбраузерная верстка     27        85000.0        git + react     130500.0 -45500.0
+            git + react + адаптивная верстка     26        88500.0        git + react     130500.0 -42000.0
+                   git + javascript + jquery     73        80000.0   git + javascript     120000.0 -40000.0
+                    git + javascript + linux     30        80000.0   git + javascript     120000.0 -40000.0
+                      git + javascript + php     57        80000.0   git + javascript     120000.0 -40000.0
+
+## Регионы: вакансии и зарплаты
+           area  vacancies  with_salary  salary_pct   median      p25      p75  remote_pct  no_exp_pct  exp6_pct  skills_per_vacancy
+         Москва       2780          846        30.4 174000.0 125000.0 225000.0        39.6         2.5       8.3                 6.4
+Санкт-Петербург        938          407        43.4 140000.0  90675.0 200000.0        30.7         3.4       6.8                 6.6
+   Екатеринбург        244          134        54.9 115000.0  80000.0 155000.0        28.7         5.3       5.3                 7.2
+
+## Регионы: топ-5 навыков (доля вакансий с навыками)
+           area      skill  cnt  pct
+   Екатеринбург javascript  150 78.1
+   Екатеринбург typescript  102 53.1
+   Екатеринбург       html   90 46.9
+   Екатеринбург        css   81 42.2
+   Екатеринбург      react   79 41.1
+         Москва javascript 1333 66.4
+         Москва typescript 1142 56.9
+         Москва      react  934 46.5
+         Москва        git  618 30.8
+         Москва       html  475 23.7
+Санкт-Петербург javascript  488 69.2
+Санкт-Петербург typescript  373 52.9
+Санкт-Петербург      react  294 41.7
+Санкт-Петербург        git  260 36.9
+Санкт-Петербург       html  179 25.4
+
+## Регионы: топ-5 пар
+           area                    pair  cnt  pct
+   Екатеринбург javascript + typescript   78 40.6
+   Екатеринбург       html + javascript   76 39.6
+   Екатеринбург        css + javascript   69 35.9
+   Екатеринбург              css + html   68 35.4
+   Екатеринбург        git + javascript   61 31.8
+         Москва javascript + typescript  760 37.9
+         Москва      javascript + react  651 32.4
+         Москва      react + typescript  645 32.1
+         Москва        git + javascript  461 23.0
+         Москва       html + javascript  368 18.3
+Санкт-Петербург javascript + typescript  255 36.2
+Санкт-Петербург      javascript + react  207 29.4
+Санкт-Петербург      react + typescript  203 28.8
+Санкт-Петербург        git + javascript  202 28.7
+Санкт-Петербург       html + javascript  146 20.7
+
+## Регионы: топ-3 тройки
+           area                          triple  cnt  pct
+   Екатеринбург         css + html + javascript   58 30.2
+   Екатеринбург         css + html + typescript   41 21.4
+   Екатеринбург   css + javascript + typescript   40 20.8
+         Москва javascript + react + typescript  442 22.0
+         Москва      javascript + react + redux  247 12.3
+         Москва      react + redux + typescript  237 11.8
+Санкт-Петербург javascript + react + typescript  139 19.7
+Санкт-Петербург   git + javascript + typescript   99 14.0
+Санкт-Петербург       css3 + html5 + javascript   90 12.8
+
+## Регионы: фреймворки и их медианы
+           area      skill  cnt  pct  median_salary  n_sal
+   Екатеринбург    angular   18  9.4       205000.0      3
+         Москва    angular  181  9.0       200000.0     58
+Санкт-Петербург    angular   65  9.2       150000.0     22
+   Екатеринбург     jquery    9  4.7        60000.0      5
+         Москва     jquery   53  2.6       117500.0     30
+Санкт-Петербург     jquery   40  5.7        85000.0     22
+   Екатеринбург    next.js    5  2.6       115675.0      4
+         Москва    next.js   88  4.4       130000.0     37
+Санкт-Петербург    next.js   31  4.4       165000.0     19
+   Екатеринбург      react   79 41.1       115000.0     41
+         Москва      react  934 46.5       180000.0    292
+Санкт-Петербург      react  294 41.7       150000.0    133
+   Екатеринбург typescript  102 53.1       140000.0     53
+         Москва typescript 1142 56.9       200000.0    344
+Санкт-Петербург typescript  373 52.9       152250.0    155
+   Екатеринбург     vue.js   31 16.1       117500.0     24
+         Москва     vue.js  293 14.6       170000.0    112
+Санкт-Петербург     vue.js  137 19.4       120000.0     69
