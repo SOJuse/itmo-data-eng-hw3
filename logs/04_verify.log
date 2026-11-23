@@ -1,55 +1,56 @@
 $ .venv/Scripts/python.exe -m hhmr.verify
-# 2026-11-23T23:48:01+03:00
-k=1 skills_k1: mapreduce rows=1501 sum=30825 | duckdb rows=1501 sum=30825 | mismatched keys=0
-   mr= 3208 duck= 3208  javascript
-   mr= 2346 duck= 2346  typescript
-   mr= 1970 duck= 1970  react
-   mr= 1696 duck= 1696  git
-   mr= 1335 duck= 1335  html
-   mr= 1119 duck= 1119  css
-   mr=  952 duck=  952  html5
-   mr=  934 duck=  934  css3
-   mr=  736 duck=  736  vue.js
-   mr=  715 duck=  715  redux
-k=2 pairs_k2: mapreduce rows=23474 sum=122408 | duckdb rows=23474 sum=122408 | mismatched keys=0
-   mr= 1659 duck= 1659  javascript + typescript
-   mr= 1418 duck= 1418  javascript + react
-   mr= 1327 duck= 1327  react + typescript
-   mr= 1306 duck= 1306  git + javascript
-   mr= 1065 duck= 1065  html + javascript
-   mr=  913 duck=  913  css + javascript
-   mr=  846 duck=  846  css + html
-   mr=  793 duck=  793  git + typescript
-   mr=  780 duck=  780  html5 + javascript
-   mr=  757 duck=  757  css3 + javascript
-k=3 triples_k3: mapreduce rows=164430 sum=404978 | duckdb rows=164430 sum=404978 | mismatched keys=0
-   mr=  951 duck=  951  javascript + react + typescript
-   mr=  692 duck=  692  css + html + javascript
-   mr=  609 duck=  609  git + javascript + typescript
-   mr=  569 duck=  569  css3 + html5 + javascript
-   mr=  561 duck=  561  git + javascript + react
-   mr=  515 duck=  515  git + html + javascript
-   mr=  489 duck=  489  javascript + react + redux
-   mr=  479 duck=  479  react + redux + typescript
-   mr=  452 duck=  452  git + html5 + javascript
-   mr=  449 duck=  449  html + javascript + typescript
+# 2026-11-24T00:58:33+03:00
+s3://hh-lake/results/mapreduce vs s3://hh-lake/results/duckdb
+k=1 skills_k1: mapreduce rows=1570 sum=33688 | duckdb rows=1570 sum=33688 | mismatched keys=0
+   mr= 3512 duck= 3512  javascript
+   mr= 2587 duck= 2587  typescript
+   mr= 2192 duck= 2192  react
+   mr= 1852 duck= 1852  git
+   mr= 1460 duck= 1460  html
+   mr= 1231 duck= 1231  css
+   mr= 1034 duck= 1034  html5
+   mr= 1005 duck= 1005  css3
+   mr=  811 duck=  811  redux
+   mr=  800 duck=  800  vue.js
+k=2 pairs_k2: mapreduce rows=24448 sum=132706 | duckdb rows=24448 sum=132706 | mismatched keys=0
+   mr= 1833 duck= 1833  javascript + typescript
+   mr= 1556 duck= 1556  javascript + react
+   mr= 1464 duck= 1464  react + typescript
+   mr= 1428 duck= 1428  git + javascript
+   mr= 1169 duck= 1169  html + javascript
+   mr=  989 duck=  989  css + javascript
+   mr=  918 duck=  918  css + html
+   mr=  866 duck=  866  git + typescript
+   mr=  835 duck=  835  html5 + javascript
+   mr=  813 duck=  813  css3 + javascript
+k=3 triples_k3: mapreduce rows=170910 sum=434863 | duckdb rows=170910 sum=434863 | mismatched keys=0
+   mr= 1046 duck= 1046  javascript + react + typescript
+   mr=  750 duck=  750  css + html + javascript
+   mr=  671 duck=  671  git + javascript + typescript
+   mr=  615 duck=  615  git + javascript + react
+   mr=  602 duck=  602  css3 + html5 + javascript
+   mr=  567 duck=  567  git + html + javascript
+   mr=  555 duck=  555  javascript + react + redux
+   mr=  546 duck=  546  react + redux + typescript
+   mr=  504 duck=  504  html + javascript + typescript
+   mr=  484 duck=  484  git + html5 + javascript
 рост числа сочетаний: вакансия с n навыками даёт C(n,2) пар и C(n,3) троек
 ┌───────────┬────────┬────────┬────────┬────────┬──────────┬───────┐
 │ vacancies │ sum_c1 │ sum_c2 │ sum_c3 │ avg_n  │ median_n │ max_n │
 │   int64   │ int128 │ int128 │ int128 │ double │  double  │ int64 │
 ├───────────┼────────┼────────┼────────┼────────┼──────────┼───────┤
-│      4577 │  30825 │ 122408 │ 404978 │   6.73 │      6.0 │    30 │
+│      5044 │  33688 │ 132706 │ 434863 │   6.68 │      6.0 │    30 │
 └───────────┴────────┴────────┴────────┴────────┴──────────┴───────┘
 
 ┌────────────────────┬───────────┬────────┬─────────┐
 │ skills_per_vacancy │ vacancies │ pairs  │ triples │
 │      varchar       │   int64   │ int128 │ int128  │
 ├────────────────────┼───────────┼────────┼─────────┤
-│ 1-5                │      2079 │  12179 │    9806 │
-│ 6-10               │      1872 │  48487 │   98872 │
-│ 11-15              │       486 │  35312 │  127083 │
-│ 16-20              │       102 │  15010 │   79207 │
-│ 21+                │        38 │  11420 │   90010 │
+│ 1-5                │      2317 │  13454 │   10808 │
+│ 6-10               │      2046 │  52592 │  106754 │
+│ 11-15              │       529 │  38410 │  138248 │
+│ 16-20              │       113 │  16599 │   87503 │
+│ 21+                │        39 │  11651 │   91550 │
 └────────────────────┴───────────┴────────┴─────────┘
 
 RESULT: MapReduce == DuckDB

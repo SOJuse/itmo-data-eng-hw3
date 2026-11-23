@@ -1,70 +1,70 @@
 $ .venv/Scripts/python.exe -m hhmr.mapreduce --workers 4 --chunk-mb 32 --reducers 4 --fail-map 7
-# 2026-11-23T23:48:08+03:00
-23:48:09 run 20261123-234809: s3://hh-lake/raw/it_vacancies_2024.csv 847619384 bytes, 26 map tasks by 32 MiB, 4 reducers, 4 workers, prefilter=True
-23:48:11 map   0 attempt 1 ok   1.5 s: lines=8969 variant=226 keys=13225
-23:48:11 map   2 attempt 1 ok   1.5 s: lines=9059 variant=212 keys=11539
-23:48:11 map   1 attempt 1 ok   1.5 s: lines=9119 variant=245 keys=16153
-23:48:11 map   3 attempt 1 ok   1.5 s: lines=9114 variant=236 keys=13087
-23:48:12 map   7 attempt 1 FAILED: injected failure in map 7 attempt 1
-23:48:12 map   7 rescheduled, attempt 2
-23:48:12 map   4 attempt 1 ok   1.1 s: lines=9305 variant=267 keys=15607
-23:48:12 map   6 attempt 1 ok   1.3 s: lines=9178 variant=239 keys=12536
-23:48:13 map   5 attempt 1 ok   1.3 s: lines=9288 variant=236 keys=14260
-23:48:13 map   8 attempt 1 ok   1.1 s: lines=9109 variant=198 keys=11232
-23:48:13 map   9 attempt 1 ok   1.2 s: lines=9310 variant=220 keys=24873
-23:48:14 map  10 attempt 1 ok   1.0 s: lines=9220 variant=270 keys=15386
-23:48:14 map  11 attempt 1 ok   1.0 s: lines=9123 variant=312 keys=13953
-23:48:14 map  12 attempt 1 ok   1.1 s: lines=9033 variant=310 keys=16825
-23:48:14 map  13 attempt 1 ok   0.9 s: lines=9107 variant=279 keys=15113
-23:48:15 map  15 attempt 1 ok   1.0 s: lines=9474 variant=225 keys=18917
-23:48:15 map  14 attempt 1 ok   1.1 s: lines=9071 variant=293 keys=16182
-23:48:15 map  16 attempt 1 ok   1.0 s: lines=8885 variant=210 keys=13869
-23:48:15 map  17 attempt 1 ok   1.0 s: lines=8895 variant=251 keys=17040
-23:48:16 map  19 attempt 1 ok   1.0 s: lines=9202 variant=183 keys=15249
-23:48:16 map  18 attempt 1 ok   1.0 s: lines=9135 variant=236 keys=15912
-23:48:16 map  20 attempt 1 ok   0.9 s: lines=8819 variant=207 keys=14606
-23:48:16 map  21 attempt 1 ok   1.0 s: lines=8973 variant=234 keys=17118
-23:48:17 map  22 attempt 1 ok   1.0 s: lines=8817 variant=209 keys=19540
-23:48:17 map  23 attempt 1 ok   1.0 s: lines=8876 variant=248 keys=16187
-23:48:17 map  25 attempt 1 ok   0.3 s: lines=2304 variant=65 keys=3149
-23:48:17 map  24 attempt 1 ok   0.8 s: lines=8940 variant=246 keys=16667
-23:48:17 map   7 attempt 2 ok   0.6 s: lines=9063 variant=226 keys=10831
-23:48:18 reduce 0 ok   0.3 s: 47693 keys
-23:48:18 reduce 1 ok   0.3 s: 47382 keys
-23:48:18 reduce 2 ok   0.3 s: 47319 keys
-23:48:18 reduce 3 ok   0.3 s: 47011 keys
-23:48:18 counters: {"bytes": 847689542, "distinct_keys": 389056, "emit_k1": 30825, "emit_k2": 122408, "emit_k3": 404978, "lines": 229388, "parsed": 87803, "variant": 6083, "with_skills": 4577}
-23:48:18 saved s3://hh-lake/results/mapreduce/skills_k1.csv: 1501 rows, sum n = 30825
-23:48:18     3208  javascript
-23:48:18     2346  typescript
-23:48:18     1970  react
-23:48:18     1696  git
-23:48:18     1335  html
-23:48:18     1119  css
-23:48:18      952  html5
-23:48:18      934  css3
-23:48:18      736  vue.js
-23:48:18      715  redux
-23:48:18 saved s3://hh-lake/results/mapreduce/pairs_k2.csv: 23474 rows, sum n = 122408
-23:48:18     1659  javascript + typescript
-23:48:18     1418  javascript + react
-23:48:18     1327  react + typescript
-23:48:18     1306  git + javascript
-23:48:18     1065  html + javascript
-23:48:18      913  css + javascript
-23:48:18      846  css + html
-23:48:18      793  git + typescript
-23:48:18      780  html5 + javascript
-23:48:18      757  css3 + javascript
-23:48:19 saved s3://hh-lake/results/mapreduce/triples_k3.csv: 164430 rows, sum n = 404978
-23:48:19      951  javascript + react + typescript
-23:48:19      692  css + html + javascript
-23:48:19      609  git + javascript + typescript
-23:48:19      569  css3 + html5 + javascript
-23:48:19      561  git + javascript + react
-23:48:19      515  git + html + javascript
-23:48:19      489  javascript + react + redux
-23:48:19      479  react + redux + typescript
-23:48:19      452  git + html5 + javascript
-23:48:19      449  html + javascript + typescript
-23:48:20 done: map 8.5 s, reduce 0.6 s, total 10.8 s, tmp objects removed 104
+# 2026-11-24T00:58:39+03:00
+00:58:40 run 20261124-005840: s3://hh-lake/raw/it_vacancies_2024.csv 847619384 bytes, 26 map tasks by 32 MiB, 4 reducers, 4 workers, prefilter=True
+00:58:42 map   0 attempt 1 ok   1.4 s: lines=8969 variant=248 keys=13364
+00:58:42 map   2 attempt 1 ok   1.5 s: lines=9059 variant=233 keys=13097
+00:58:42 map   3 attempt 1 ok   1.4 s: lines=9114 variant=258 keys=13444
+00:58:42 map   1 attempt 1 ok   1.5 s: lines=9119 variant=272 keys=16504
+00:58:43 map   7 attempt 1 FAILED: injected failure in map 7 attempt 1
+00:58:43 map   7 rescheduled, attempt 2
+00:58:43 map   4 attempt 1 ok   1.0 s: lines=9305 variant=299 keys=16203
+00:58:44 map   6 attempt 1 ok   1.2 s: lines=9178 variant=277 keys=13785
+00:58:44 map   5 attempt 1 ok   1.2 s: lines=9288 variant=264 keys=17458
+00:58:44 map   8 attempt 1 ok   1.0 s: lines=9109 variant=231 keys=12235
+00:58:45 map   9 attempt 1 ok   1.2 s: lines=9310 variant=254 keys=26148
+00:58:45 map  10 attempt 1 ok   1.1 s: lines=9220 variant=311 keys=16365
+00:58:45 map  11 attempt 1 ok   1.1 s: lines=9123 variant=345 keys=15453
+00:58:45 map  12 attempt 1 ok   0.8 s: lines=9033 variant=343 keys=17127
+00:58:46 map  13 attempt 1 ok   1.0 s: lines=9107 variant=312 keys=16596
+00:58:46 map  15 attempt 1 ok   1.1 s: lines=9474 variant=246 keys=19278
+00:58:46 map  14 attempt 1 ok   1.2 s: lines=9071 variant=322 keys=17395
+00:58:46 map  16 attempt 1 ok   0.9 s: lines=8885 variant=231 keys=14288
+00:58:47 map  17 attempt 1 ok   0.9 s: lines=8895 variant=267 keys=17371
+00:58:47 map  18 attempt 1 ok   1.1 s: lines=9135 variant=252 keys=16343
+00:58:47 map  19 attempt 1 ok   1.0 s: lines=9202 variant=199 keys=15579
+00:58:47 map  20 attempt 1 ok   1.0 s: lines=8819 variant=223 keys=16023
+00:58:47 map  21 attempt 1 ok   0.9 s: lines=8973 variant=245 keys=17469
+00:58:48 map  25 attempt 1 ok   0.3 s: lines=2304 variant=69 keys=3514
+00:58:48 map  22 attempt 1 ok   1.0 s: lines=8817 variant=233 keys=19770
+00:58:48 map  23 attempt 1 ok   1.1 s: lines=8876 variant=266 keys=16433
+00:58:48 map  24 attempt 1 ok   1.0 s: lines=8940 variant=263 keys=17221
+00:58:48 map   7 attempt 2 ok   0.5 s: lines=9063 variant=244 keys=11005
+00:58:49 reduce 0 ok   0.3 s: 49525 keys
+00:58:49 reduce 1 ok   0.3 s: 49322 keys
+00:58:49 reduce 2 ok   0.3 s: 49173 keys
+00:58:49 reduce 3 ok   0.3 s: 48908 keys
+00:58:49 counters: {"bytes": 847689542, "distinct_keys": 409468, "emit_k1": 33688, "emit_k2": 132706, "emit_k3": 434863, "lines": 229388, "parsed": 87803, "variant": 6707, "with_skills": 5044}
+00:58:49 saved s3://hh-lake/results/mapreduce/skills_k1.csv: 1570 rows, sum n = 33688
+00:58:49     3512  javascript
+00:58:49     2587  typescript
+00:58:49     2192  react
+00:58:49     1852  git
+00:58:49     1460  html
+00:58:49     1231  css
+00:58:49     1034  html5
+00:58:49     1005  css3
+00:58:49      811  redux
+00:58:49      800  vue.js
+00:58:49 saved s3://hh-lake/results/mapreduce/pairs_k2.csv: 24448 rows, sum n = 132706
+00:58:49     1833  javascript + typescript
+00:58:49     1556  javascript + react
+00:58:49     1464  react + typescript
+00:58:49     1428  git + javascript
+00:58:49     1169  html + javascript
+00:58:49      989  css + javascript
+00:58:49      918  css + html
+00:58:49      866  git + typescript
+00:58:49      835  html5 + javascript
+00:58:49      813  css3 + javascript
+00:58:50 saved s3://hh-lake/results/mapreduce/triples_k3.csv: 170910 rows, sum n = 434863
+00:58:50     1046  javascript + react + typescript
+00:58:50      750  css + html + javascript
+00:58:50      671  git + javascript + typescript
+00:58:50      615  git + javascript + react
+00:58:50      602  css3 + html5 + javascript
+00:58:50      567  git + html + javascript
+00:58:50      555  javascript + react + redux
+00:58:50      546  react + redux + typescript
+00:58:50      504  html + javascript + typescript
+00:58:50      484  git + html5 + javascript
+00:58:51 done: map 8.3 s, reduce 0.6 s, total 10.7 s, tmp objects removed 104

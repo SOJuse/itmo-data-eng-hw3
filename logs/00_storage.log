@@ -1,0 +1,42 @@
+$ storage
+# 2026-11-24T00:57:48+03:00
+ Container rustfs Stopping 
+ Container rustfs Stopped 
+ Container rustfs Removing 
+ Container rustfs Removed 
+ Container dz3-disks-init-1 Stopping 
+ Container dz3-disks-init-1 Stopped 
+ Container dz3-disks-init-1 Removing 
+ Container dz3-disks-init-1 Removed 
+ Network dz3_default Removing 
+ Volume dz3_disk4 Removing 
+ Volume dz3_disk1 Removing 
+ Volume dz3_disk3 Removing 
+ Volume dz3_disk1 Removed 
+ Volume dz3_disk2 Removing 
+ Volume dz3_disk3 Removed 
+ Volume dz3_disk4 Removed 
+ Volume dz3_disk2 Removed 
+ Network dz3_default Removed 
+ Volume dz3_disk1 Creating 
+ Network dz3_default Creating 
+ Volume dz3_disk3 Creating 
+ Volume dz3_disk4 Creating 
+ Volume dz3_disk2 Creating 
+ Volume dz3_disk1 Created 
+ Volume dz3_disk3 Created 
+ Volume dz3_disk4 Created 
+ Volume dz3_disk2 Created 
+ Network dz3_default Created 
+ Container dz3-disks-init-1 Creating 
+ Container dz3-disks-init-1 Created 
+ Container rustfs Creating 
+ Container rustfs Created 
+ Container dz3-disks-init-1 Starting 
+ Container dz3-disks-init-1 Started 
+ Container dz3-disks-init-1 Waiting 
+ Container dz3-disks-init-1 Exited 
+ Container rustfs Starting 
+ Container rustfs Started 
+NAME      IMAGE                 COMMAND                  SERVICE   CREATED         STATUS         PORTS
+rustfs    rustfs/rustfs:1.0.6   "/etc/rustfs/entrypo…"   rustfs    4 seconds ago   Up 4 seconds   0.0.0.0:9000-9001->9000-9001/tcp, [::]:9000-9001->9000-9001/tcp

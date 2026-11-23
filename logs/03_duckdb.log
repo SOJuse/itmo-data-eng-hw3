@@ -1,37 +1,37 @@
 $ .venv/Scripts/python.exe -m hhmr.duck
-# 2026-11-23T23:47:55+03:00
-variant vacancies: 6083, with skills: 4577, load 5.5 s
-saved s3://hh-lake/results/duckdb/skills_k1.csv: 1501 rows, sum n = 30825, 0.0 s
-    3208  javascript
-    2346  typescript
-    1970  react
-    1696  git
-    1335  html
-    1119  css
-     952  html5
-     934  css3
-     736  vue.js
-     715  redux
-saved s3://hh-lake/results/duckdb/pairs_k2.csv: 23474 rows, sum n = 122408, 0.1 s
-    1659  javascript + typescript
-    1418  javascript + react
-    1327  react + typescript
-    1306  git + javascript
-    1065  html + javascript
-     913  css + javascript
-     846  css + html
-     793  git + typescript
-     780  html5 + javascript
-     757  css3 + javascript
-saved s3://hh-lake/results/duckdb/triples_k3.csv: 164430 rows, sum n = 404978, 0.4 s
-     951  javascript + react + typescript
-     692  css + html + javascript
-     609  git + javascript + typescript
-     569  css3 + html5 + javascript
-     561  git + javascript + react
-     515  git + html + javascript
-     489  javascript + react + redux
-     479  react + redux + typescript
-     452  git + html5 + javascript
-     449  html + javascript + typescript
-done: total 6.0 s
+# 2026-11-24T00:58:26+03:00
+variant vacancies: 6707, with skills: 5044, load 5.6 s
+saved s3://hh-lake/results/duckdb/skills_k1.csv: 1570 rows, sum n = 33688, 0.0 s
+    3512  javascript
+    2587  typescript
+    2192  react
+    1852  git
+    1460  html
+    1231  css
+    1034  html5
+    1005  css3
+     811  redux
+     800  vue.js
+saved s3://hh-lake/results/duckdb/pairs_k2.csv: 24448 rows, sum n = 132706, 0.1 s
+    1833  javascript + typescript
+    1556  javascript + react
+    1464  react + typescript
+    1428  git + javascript
+    1169  html + javascript
+     989  css + javascript
+     918  css + html
+     866  git + typescript
+     835  html5 + javascript
+     813  css3 + javascript
+saved s3://hh-lake/results/duckdb/triples_k3.csv: 170910 rows, sum n = 434863, 0.4 s
+    1046  javascript + react + typescript
+     750  css + html + javascript
+     671  git + javascript + typescript
+     615  git + javascript + react
+     602  css3 + html5 + javascript
+     567  git + html + javascript
+     555  javascript + react + redux
+     546  react + redux + typescript
+     504  html + javascript + typescript
+     484  git + html5 + javascript
+done: total 6.1 s

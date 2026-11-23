@@ -1,5 +1,6 @@
-$ python scripts/to_parquet.py
-s3://hh-lake/curated/it_vacancies_2024.parquet: 169030666 bytes, 10.5 s
+$ .venv/Scripts/python.exe scripts/to_parquet.py
+# 2026-11-24T00:59:06+03:00
+s3://hh-lake/curated/it_vacancies_2024.parquet: 169030666 bytes, 10.2 s
 ┌────────┐
 │  rows  │
 │ int64  │
