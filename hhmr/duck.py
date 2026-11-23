@@ -15,7 +15,13 @@ CREATE TABLE fe AS
 SELECT vacancy_id, name, area, key_skills, salary_from, salary_to, currency, gross, experience, schedule
 FROM {source}
 WHERE role = 'Программист, разработчик'
-  AND regexp_matches(lower(name), 'front[ \t\-–_]*end|фронт[ \t\-–]*[еэ]нд');
+  AND (regexp_matches(lower(name), 'front[ \t\-–_]*end|фронт[ \t\-–]*[еэ]нд')
+       OR (regexp_matches(lower(name), 'react|vue|angular')
+           AND NOT regexp_matches(lower(name),
+               'native|mobile|мобильн|\bios\b|android|flutter|swift|kotlin'
+               || '|full[ \t\-–_]*stack|фул+[ \t\-–]*стек'
+               || '|back[ \t\-–_]*end|б[эе]к[ \t\-–]*[еэ]нд|node|nest'
+               || '|python|django|php|laravel|symfony|\.net|\bnet\b|[cс]#|\bjava\b|golang|\bgo\b|ruby|rails|spring|1с|bitrix|битрикс')));
 
 CREATE TABLE vs AS
 SELECT DISTINCT vacancy_id, skill

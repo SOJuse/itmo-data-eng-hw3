@@ -56,7 +56,10 @@ def map_task(task_id, attempt, start, end, size, header, reducers, run_id, prefi
     t0 = time.perf_counter()
     cli = s3.client()
     data, fetched = read_chunk(cli, start, end, size)
-    lines = data.decode("utf-8").splitlines()
+    # режем только по переводу строки: splitlines делит ещё по юникодным разделителям, DuckDB так не делает
+    lines = data.decode("utf-8").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
 
     if fail_task == task_id and attempt == 1:
         raise RuntimeError(f"injected failure in map {task_id} attempt {attempt}")
