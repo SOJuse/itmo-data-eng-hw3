@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ДЗ3 Ларкин</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #111; }
+  h1 { font-size: 16pt; margin: 0 0 4px; }
+  h2 { font-size: 13pt; margin: 16px 0 6px; border-bottom: 1px solid #bbb; padding-bottom: 2px; }
+  h3 { font-size: 11pt; margin: 10px 0 4px; }
+  p { margin: 3px 0; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 8pt; background: #f4f4f4;
+        border: 1px solid #ddd; padding: 6px 8px; white-space: pre-wrap; word-break: break-all; margin: 4px 0 8px; }
+  table { border-collapse: collapse; margin: 4px 0 8px; font-size: 9pt; }
+  th, td { border: 1px solid #aaa; padding: 2px 5px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  td.n { text-align: right; white-space: nowrap; }
+  img { max-width: 100%; border: 1px solid #ccc; margin: 4px 0; }
+  .cap { font-size: 9pt; color: #444; margin-bottom: 8px; }
+  .meta { color: #444; font-size: 9.5pt; }
+  .pb { page-break-before: always; }
+  ul { margin: 2px 0 6px 18px; padding: 0; }
+</style>
+</head>
+<body>
+
+<h1>ДЗ3 - MapReduce и DuckDB по вакансиям Frontend</h1>
+<p class="meta">Ларкин Григорий, ИИИ-3-ИнжДан-1-5, вариант 8 - Программист, разработчик Frontend<br>
+Запуски 23.11.2026, Windows 11, i5-10600KF (6 ядер / 12 потоков), 16 ГБ RAM, RustFS 1.0.6 в Docker, Python 3.13, DuckDB 2.0.1<br>
+Код: <code>hhmr/</code>, полный прогон <code>scripts/run_all.sh</code>, журналы <code>logs/</code> - все числа ниже оттуда</p>
+
+<h2>1. Хранилище и данные</h2>
+<p>RustFS из ДЗ2: тот же compose на 4 папки-диска (EC 2+2), бакет <code>hh-lake</code>, CSV <code>raw/it_vacancies_2024.csv</code> 847 619 384 байт, 229 388 вакансий hh.ru за 2024</p>
+<pre>$ docker compose up -d
+$ python scripts/load_s3.py
+put s3://hh-lake/raw/it_vacancies_2024.csv 847619384 bytes in 6.6 s
+   847619384  2026-11-23 20:45  raw/it_vacancies_2024.csv</pre>
+<img src="img/crop_s3_raw.png" style="width: 65%">
+<p class="cap">Консоль RustFS: hh-lake/raw</p>
+
+<h3>Условие варианта</h3>
+<p>Проф. роль <code>role = 'Программист, разработчик'</code> и в названии вакансии frontend в любом написании: <code>front[ \t\-–_]*end|фронт[ \t\-–]*[еэ]нд</code> по <code>lower(name)</code></p>
+<p>Только роль без названия даёт всех программистов (87 803), только название - ещё 230 вакансий тимлидов, тестировщиков и других ролей, их не беру</p>
+<p>Навыки - поле <code>key_skills</code> через <code>;</code>, приведение: пробелы схлопнуты, обрезаны, нижний регистр, дубли внутри вакансии убраны</p>
+<table>
+<tr><th>шаг</th><th>вакансий</th></tr>
+<tr><td>весь CSV</td><td class="n">229 388</td></tr>
+<tr><td>role = Программист, разработчик</td><td class="n">87 803</td></tr>
+<tr><td>+ frontend в названии (вариант 8)</td><td class="n">6 083</td></tr>
+<tr><td>из них с key_skills</td><td class="n">4 577</td></tr>
+<tr><td>с зарплатой в RUR (для этапа 5)</td><td class="n">2 392</td></tr>
+</table>
+
+<h2>2. Свой MapReduce по чанкам из S3</h2>
+<p><code>hhmr/mapreduce.py</code>, процессы через ProcessPoolExecutor, промежуточные данные идут через S3</p>
+<ul>
+<li>split: HEAD объекта, файл режется на куски по 32 МиБ - 26 map-задач</li>
+<li>map: range-GET своего куска, задаче принадлежат строки, чей первый байт внутри куска, хвост последней строки дочитывается следующим GET (поэтому прочитано 847 689 542 байт - на 70 158 больше файла), в CSV нет переводов строк внутри полей - проверил DuckDB, 0 таких записей</li>
+<li>в map фильтр варианта, навыки, все сочетания по 1, 2, 3 и локальный combiner (Counter)</li>
+<li>shuffle: ключ уходит в партицию <code>crc32(ключ) % 4</code>, каждая map-задача пишет 4 JSON в <code>tmp/mr/&lt;run&gt;/map-NNN/attempt-A/</code></li>
+<li>reduce: 4 задачи, каждая суммирует свою партицию по успешным попыткам всех map</li>
+<li>master перезапускает упавшую map-задачу (до 3 попыток), читает только закоммиченную попытку, сохраняет итог в <code>results/mapreduce/</code> и чистит tmp</li>
+</ul>
+<pre>$ python -m hhmr.mapreduce --workers 4 --chunk-mb 32 --reducers 4
+23:47:44 run 20261123-234744: s3://hh-lake/raw/it_vacancies_2024.csv 847619384 bytes, 26 map tasks by 32 MiB, 4 reducers, 4 workers, prefilter=True
+23:47:46 map   0 attempt 1 ok   1.6 s: lines=8969 variant=226 keys=13225
+...
+23:47:52 map  25 attempt 1 ok   0.2 s: lines=2304 variant=65 keys=3149
+23:47:52 reduce 0 ok   0.4 s: 47693 keys
+23:47:52 reduce 1 ok   0.4 s: 47382 keys
+23:47:52 reduce 2 ok   0.4 s: 47319 keys
+23:47:52 reduce 3 ok   0.3 s: 47011 keys
+23:47:53 counters: {"bytes": 847689542, "distinct_keys": 389056, "emit_k1": 30825, "emit_k2": 122408, "emit_k3": 404978,
+                    "lines": 229388, "parsed": 87803, "variant": 6083, "with_skills": 4577}
+23:47:53 saved s3://hh-lake/results/mapreduce/skills_k1.csv: 1501 rows, sum n = 30825
+23:47:53 saved s3://hh-lake/results/mapreduce/pairs_k2.csv: 23474 rows, sum n = 122408
+23:47:54 saved s3://hh-lake/results/mapreduce/triples_k3.csv: 164430 rows, sum n = 404978
+23:47:54 done: map 8.4 s, reduce 0.6 s, total 10.9 s, tmp objects removed 104</pre>
+<p>Combiner сжал 30 825 + 122 408 + 404 978 = 558 211 эмитов до 389 056 записей в shuffle (-30 %), после reduce 1 501 + 23 474 + 164 430 = 189 405 уникальных ключей = 47 693 + 47 382 + 47 319 + 47 011 по партициям</p>
+
+<h3>Отказ маппера</h3>
+<p><code>--fail-map 7</code> роняет первую попытку задачи 7 после чтения куска, master её перезапускает, результат не меняется (logs/05, сверка logs/06)</p>
+<pre>23:48:12 map   7 attempt 1 FAILED: injected failure in map 7 attempt 1
+23:48:12 map   7 rescheduled, attempt 2
+23:48:17 map   7 attempt 2 ok   0.6 s: lines=9063 variant=226 keys=10831
+23:48:18 counters: {... "emit_k2": 122408, "emit_k3": 404978, ... "variant": 6083, "with_skills": 4577}
+23:48:20 done: map 8.5 s, reduce 0.6 s, total 10.8 s, tmp objects removed 104
+$ python -m hhmr.verify
+RESULT: MapReduce == DuckDB</pre>
+
+<h2>3. SQL в DuckDB</h2>
+<p><code>hhmr/duck.py</code>, DuckDB читает тот же объект из RustFS через httpfs, условие варианта и приведение навыков написаны на SQL заново, без кода MapReduce</p>
+<pre>CREATE TABLE fe AS
+SELECT vacancy_id, name, area, key_skills, ...
+FROM read_csv('s3://hh-lake/raw/it_vacancies_2024.csv', header = true, all_varchar = true)
+WHERE role = 'Программист, разработчик'
+  AND regexp_matches(lower(name), 'front[ \t\-–_]*end|фронт[ \t\-–]*[еэ]нд');
+
+CREATE TABLE vs AS
+SELECT DISTINCT vacancy_id, skill FROM (
+    SELECT vacancy_id, lower(trim(regexp_replace(s, '[ \t\n\r\f\v]+', ' ', 'g'))) AS skill
+    FROM fe, unnest(string_split(key_skills, ';')) AS t(s))
+WHERE skill &lt;&gt; '';
+
+-- тройки, пары и навыки - самосоединение vs по вакансии с упорядочиванием навыков
+SELECT a.skill AS skill1, b.skill AS skill2, c.skill AS skill3, count(*) AS n
+FROM vs a
+JOIN vs b ON a.vacancy_id = b.vacancy_id AND a.skill &lt; b.skill
+JOIN vs c ON b.vacancy_id = c.vacancy_id AND b.skill &lt; c.skill
+GROUP BY ALL</pre>
+<pre>$ python -m hhmr.duck
+variant vacancies: 6083, with skills: 4577, load 5.5 s
+saved s3://hh-lake/results/duckdb/skills_k1.csv: 1501 rows, sum n = 30825
+saved s3://hh-lake/results/duckdb/pairs_k2.csv: 23474 rows, sum n = 122408
+saved s3://hh-lake/results/duckdb/triples_k3.csv: 164430 rows, sum n = 404978
+done: total 6.0 s</pre>
+
+<h2 class="pb">4. Сверка результатов</h2>
+<p><code>hhmr/verify.py</code> читает оба набора из S3 и делает FULL JOIN по всем ключам, расхождение - ключ есть только с одной стороны или счётчики разные</p>
+<table>
+<tr><th>k</th><th>файл</th><th>MapReduce строк / сумма</th><th>DuckDB строк / сумма</th><th>расхождений</th></tr>
+<tr><td>1</td><td>skills_k1.csv</td><td class="n">1 501 / 30 825</td><td class="n">1 501 / 30 825</td><td class="n">0</td></tr>
+<tr><td>2</td><td>pairs_k2.csv</td><td class="n">23 474 / 122 408</td><td class="n">23 474 / 122 408</td><td class="n">0</td></tr>
+<tr><td>3</td><td>triples_k3.csv</td><td class="n">164 430 / 404 978</td><td class="n">164 430 / 404 978</td><td class="n">0</td></tr>
+</table>
+<table>
+<tr><th>навык</th><th>MR</th><th>Duck</th><th>пара</th><th>MR</th><th>Duck</th><th>тройка</th><th>MR</th><th>Duck</th></tr>
+<tr><td>javascript</td><td class="n">3208</td><td class="n">3208</td><td>javascript + typescript</td><td class="n">1659</td><td class="n">1659</td><td>javascript + react + typescript</td><td class="n">951</td><td class="n">951</td></tr>
+<tr><td>typescript</td><td class="n">2346</td><td class="n">2346</td><td>javascript + react</td><td class="n">1418</td><td class="n">1418</td><td>css + html + javascript</td><td class="n">692</td><td class="n">692</td></tr>
+<tr><td>react</td><td class="n">1970</td><td class="n">1970</td><td>react + typescript</td><td class="n">1327</td><td class="n">1327</td><td>git + javascript + typescript</td><td class="n">609</td><td class="n">609</td></tr>
+<tr><td>git</td><td class="n">1696</td><td class="n">1696</td><td>git + javascript</td><td class="n">1306</td><td class="n">1306</td><td>css3 + html5 + javascript</td><td class="n">569</td><td class="n">569</td></tr>
+<tr><td>html</td><td class="n">1335</td><td class="n">1335</td><td>html + javascript</td><td class="n">1065</td><td class="n">1065</td><td>git + javascript + react</td><td class="n">561</td><td class="n">561</td></tr>
+<tr><td>css</td><td class="n">1119</td><td class="n">1119</td><td>css + javascript</td><td class="n">913</td><td class="n">913</td><td>git + html + javascript</td><td class="n">515</td><td class="n">515</td></tr>
+<tr><td>html5</td><td class="n">952</td><td class="n">952</td><td>css + html</td><td class="n">846</td><td class="n">846</td><td>javascript + react + redux</td><td class="n">489</td><td class="n">489</td></tr>
+<tr><td>css3</td><td class="n">934</td><td class="n">934</td><td>git + typescript</td><td class="n">793</td><td class="n">793</td><td>react + redux + typescript</td><td class="n">479</td><td class="n">479</td></tr>
+<tr><td>vue.js</td><td class="n">736</td><td class="n">736</td><td>html5 + javascript</td><td class="n">780</td><td class="n">780</td><td>git + html5 + javascript</td><td class="n">452</td><td class="n">452</td></tr>
+<tr><td>redux</td><td class="n">715</td><td class="n">715</td><td>css3 + javascript</td><td class="n">757</td><td class="n">757</td><td>html + javascript + typescript</td><td class="n">449</td><td class="n">449</td></tr>
+</table>
+<pre>RESULT: MapReduce == DuckDB</pre>
+
+<h3>Почему пар и троек так много</h3>
+<p>Вакансия с n навыками даёт C(n,2) = n(n-1)/2 пар и C(n,3) = n(n-1)(n-2)/6 троек, рост полиномиальный по n</p>
+<pre>vacancies  sum_c1  sum_c2  sum_c3  avg_n  median_n  max_n
+     4577   30825  122408  404978   6.73       6.0     30
+
+skills_per_vacancy  vacancies   pairs  triples
+1-5                      2079   12179     9806
+6-10                     1872   48487    98872
+11-15                     486   35312   127083
+16-20                     102   15010    79207
+21+                        38   11420    90010</pre>
+<p>Сумма C(n,k) по вакансиям в точности равна сумме счётчиков в результатах (30 825, 122 408, 404 978) - ещё одна контрольная точка</p>
+<p>Одна вакансия с 30 навыками даёт C(30,3) = 4 060 троек, 38 вакансий с 21+ навыками дают 22 % всех троек, а 2 079 вакансий с 1-5 навыками - 2.4 %<br>
+Уникальных ключей: 1 501 навык → 23 474 пары → 164 430 троек, большинство троек встречаются 1 раз, поэтому для зарплат дальше нужен порог по числу вакансий</p>
+
+<h2 class="pb">5. Навыки и зарплата</h2>
+<p>Зарплата вакансии: только RUR, середина вилки или известная граница, gross=true переведена «на руки» × 0.87, выброшено &lt; 15 тыс и &gt; 1 млн ₽<br>
+По варианту: 2 392 вакансии с зарплатой, 1 993 с зарплатой и навыками, медиана 135 000 ₽ (p25 87 000, p75 200 000)<br>
+Порог: навык и пара - минимум 30 вакансий с зарплатой, тройка - 25<br>
+Прибавка пары = медиана пары - медиана более частого навыка пары (частота по всем 4 577 вакансиям), прибавка тройки = медиана тройки - медиана самой частой пары внутри тройки</p>
+
+<h3>Отдельные навыки против медианы варианта 135 000 ₽</h3>
+<table>
+<tr><th>выше медианы</th><th>n</th><th>медиана</th><th>Δ</th><th>ниже медианы</th><th>n</th><th>медиана</th><th>Δ</th></tr>
+<tr><td>rxjs</td><td class="n">38</td><td class="n">209 725</td><td class="n">+74 725</td><td>1с-битрикс</td><td class="n">34</td><td class="n">67 300</td><td class="n">-67 700</td></tr>
+<tr><td>websocket</td><td class="n">30</td><td class="n">200 000</td><td class="n">+65 000</td><td>ajax</td><td class="n">68</td><td class="n">74 475</td><td class="n">-60 525</td></tr>
+<tr><td>mobx</td><td class="n">44</td><td class="n">170 000</td><td class="n">+35 000</td><td>jquery</td><td class="n">153</td><td class="n">80 000</td><td class="n">-55 000</td></tr>
+<tr><td>docker</td><td class="n">101</td><td class="n">160 000</td><td class="n">+25 000</td><td>php</td><td class="n">113</td><td class="n">80 000</td><td class="n">-55 000</td></tr>
+<tr><td>angular</td><td class="n">141</td><td class="n">155 000</td><td class="n">+20 000</td><td>sql</td><td class="n">53</td><td class="n">80 000</td><td class="n">-55 000</td></tr>
+<tr><td>angularjs</td><td class="n">87</td><td class="n">150 000</td><td class="n">+15 000</td><td>веб-программирование</td><td class="n">57</td><td class="n">85 000</td><td class="n">-50 000</td></tr>
+<tr><td>jest</td><td class="n">39</td><td class="n">150 000</td><td class="n">+15 000</td><td>java</td><td class="n">30</td><td class="n">88 500</td><td class="n">-46 500</td></tr>
+<tr><td>nuxt</td><td class="n">48</td><td class="n">150 000</td><td class="n">+15 000</td><td>кроссбраузерная верстка</td><td class="n">129</td><td class="n">90 000</td><td class="n">-45 000</td></tr>
+<tr><td>python</td><td class="n">30</td><td class="n">150 000</td><td class="n">+15 000</td><td>figma</td><td class="n">138</td><td class="n">100 000</td><td class="n">-35 000</td></tr>
+<tr><td>redux</td><td class="n">295</td><td class="n">150 000</td><td class="n">+15 000</td><td>linux</td><td class="n">64</td><td class="n">100 000</td><td class="n">-35 000</td></tr>
+</table>
+
+<h3>Пары</h3>
+<table>
+<tr><th>пара</th><th>n</th><th>медиана пары</th><th>базовый навык</th><th>его медиана</th><th>прибавка</th></tr>
+<tr><td>frontend + react.js</td><td class="n">32</td><td class="n">211 250</td><td>frontend</td><td class="n">135 000</td><td class="n">+76 250</td></tr>
+<tr><td>rxjs + typescript</td><td class="n">35</td><td class="n">215 000</td><td>typescript</td><td class="n">150 000</td><td class="n">+65 000</td></tr>
+<tr><td>javascript + mobx</td><td class="n">30</td><td class="n">190 000</td><td>javascript</td><td class="n">130 000</td><td class="n">+60 000</td></tr>
+<tr><td>frontend + reactjs</td><td class="n">32</td><td class="n">190 000</td><td>frontend</td><td class="n">135 000</td><td class="n">+55 000</td></tr>
+<tr><td>mobx + react</td><td class="n">34</td><td class="n">190 000</td><td>react</td><td class="n">145 000</td><td class="n">+45 000</td></tr>
+<tr><td>react.js + typescript</td><td class="n">77</td><td class="n">195 000</td><td>typescript</td><td class="n">150 000</td><td class="n">+45 000</td></tr>
+<tr><td>docker + html</td><td class="n">30</td><td class="n">147 863</td><td>html</td><td class="n">105 000</td><td class="n">+42 863</td></tr>
+<tr><td>angular + css</td><td class="n">43</td><td class="n">145 725</td><td>css</td><td class="n">104 400</td><td class="n">+41 325</td></tr>
+<tr><td>git + postgresql</td><td class="n">35</td><td class="n">160 000</td><td>git</td><td class="n">120 900</td><td class="n">+39 100</td></tr>
+<tr><td>angular + css3</td><td class="n">44</td><td class="n">150 000</td><td>css3</td><td class="n">115 000</td><td class="n">+35 000</td></tr>
+<tr><th colspan="6">понижают</th></tr>
+<tr><td>ajax + javascript</td><td class="n">58</td><td class="n">71 250</td><td>javascript</td><td class="n">130 000</td><td class="n">-58 750</td></tr>
+<tr><td>figma + react</td><td class="n">39</td><td class="n">87 000</td><td>react</td><td class="n">145 000</td><td class="n">-58 000</td></tr>
+<tr><td>javascript + веб-программирование</td><td class="n">38</td><td class="n">72 210</td><td>javascript</td><td class="n">130 000</td><td class="n">-57 790</td></tr>
+<tr><td>react + кроссбраузерная верстка</td><td class="n">42</td><td class="n">88 500</td><td>react</td><td class="n">145 000</td><td class="n">-56 500</td></tr>
+<tr><td>javascript + php</td><td class="n">90</td><td class="n">77 500</td><td>javascript</td><td class="n">130 000</td><td class="n">-52 500</td></tr>
+<tr><td>javascript + jquery</td><td class="n">120</td><td class="n">80 000</td><td>javascript</td><td class="n">130 000</td><td class="n">-50 000</td></tr>
+<tr><td>react + адаптивная верстка</td><td class="n">44</td><td class="n">95 000</td><td>react</td><td class="n">145 000</td><td class="n">-50 000</td></tr>
+<tr><td>ajax + git</td><td class="n">44</td><td class="n">77 500</td><td>git</td><td class="n">120 900</td><td class="n">-43 400</td></tr>
+<tr><td>css3 + php</td><td class="n">51</td><td class="n">75 000</td><td>css3</td><td class="n">115 000</td><td class="n">-40 000</td></tr>
+<tr><td>html5 + jquery</td><td class="n">75</td><td class="n">75 000</td><td>html5</td><td class="n">115 000</td><td class="n">-40 000</td></tr>
+</table>
+
+<h3>Тройки</h3>
+<table>
+<tr><th>тройка</th><th>n</th><th>медиана</th><th>базовая пара</th><th>её медиана</th><th>прибавка</th></tr>
+<tr><td>frontend + react + react.js</td><td class="n">27</td><td class="n">250 000</td><td>frontend + react</td><td class="n">142 500</td><td class="n">+107 500</td></tr>
+<tr><td>frontend + react.js + typescript</td><td class="n">25</td><td class="n">250 000</td><td>frontend + typescript</td><td class="n">150 000</td><td class="n">+100 000</td></tr>
+<tr><td>frontend + javascript + react.js</td><td class="n">30</td><td class="n">221 250</td><td>frontend + javascript</td><td class="n">127 500</td><td class="n">+93 750</td></tr>
+<tr><td>angular + css + javascript</td><td class="n">33</td><td class="n">180 000</td><td>css + javascript</td><td class="n">100 050</td><td class="n">+79 950</td></tr>
+<tr><td>docker + git + javascript</td><td class="n">42</td><td class="n">197 500</td><td>git + javascript</td><td class="n">120 000</td><td class="n">+77 500</td></tr>
+<tr><th colspan="6">понижают</th></tr>
+<tr><td>javascript + jquery + react</td><td class="n">26</td><td class="n">82 500</td><td>javascript + react</td><td class="n">140 000</td><td class="n">-57 500</td></tr>
+<tr><td>javascript + react + кроссбраузерная верстка</td><td class="n">32</td><td class="n">87 500</td><td>javascript + react</td><td class="n">140 000</td><td class="n">-52 500</td></tr>
+<tr><td>javascript + react + адаптивная верстка</td><td class="n">33</td><td class="n">90 000</td><td>javascript + react</td><td class="n">140 000</td><td class="n">-50 000</td></tr>
+<tr><td>ajax + git + javascript</td><td class="n">40</td><td class="n">74 475</td><td>git + javascript</td><td class="n">120 000</td><td class="n">-45 525</td></tr>
+<tr><td>figma + git + react</td><td class="n">28</td><td class="n">85 000</td><td>git + react</td><td class="n">130 500</td><td class="n">-45 500</td></tr>
+</table>
+<p class="cap">Полные топ-10 троек - logs/07_analysis.log и s3://hh-lake/results/analysis/</p>
+
+<h3>Что из этого видно</h3>
+<ul>
+<li>повышают навыки «тяжёлого» SPA: RxJS (почти всегда с Angular и TypeScript), MobX, WebSocket, Jest - это вакансии в продуктовые и банковские команды, где фронт большой и с тестами</li>
+<li>Docker и PostgreSQL рядом с фронтовыми навыками тоже дают +39-77 тыс - от фронта хотят уметь в бэкенд и окружение, это middle+/senior</li>
+<li>понижают jQuery, AJAX, PHP, 1С-Битрикс, «кроссбраузерная / адаптивная верстка», Figma - это стек сайтов-визиток и интернет-магазинов в студиях, роль ближе к верстальщику, часто регионы</li>
+<li>React сам по себе +10 тыс к медиане, но React + «кроссбраузерная верстка» уже -56 500: решает не фреймворк, а какие задачи рядом</li>
+<li>оговорка: react, react.js и reactjs на hh - разные теги, тройка frontend + react + react.js +107 500 скорее показывает работодателей, которые подробно заполняют навыки (обычно крупные компании), чем отдельную ценность тега, n = 25-32 вакансии, разброс медианы большой</li>
+</ul>
+
+<h2 class="pb">6. Три региона: Москва, Санкт-Петербург, Екатеринбург</h2>
+<p>Взял три крупнейших по числу frontend-вакансий города</p>
+<table>
+<tr><th>регион</th><th>вакансий</th><th>с з/п</th><th>% с з/п</th><th>медиана</th><th>p25</th><th>p75</th><th>удалёнка %</th><th>без опыта %</th><th>6+ лет %</th><th>навыков на вакансию</th></tr>
+<tr><td>Москва</td><td class="n">2780</td><td class="n">846</td><td class="n">30.4</td><td class="n">174 000</td><td class="n">125 000</td><td class="n">225 000</td><td class="n">39.6</td><td class="n">2.5</td><td class="n">8.3</td><td class="n">6.4</td></tr>
+<tr><td>Санкт-Петербург</td><td class="n">938</td><td class="n">407</td><td class="n">43.4</td><td class="n">140 000</td><td class="n">90 675</td><td class="n">200 000</td><td class="n">30.7</td><td class="n">3.4</td><td class="n">6.8</td><td class="n">6.6</td></tr>
+<tr><td>Екатеринбург</td><td class="n">244</td><td class="n">134</td><td class="n">54.9</td><td class="n">115 000</td><td class="n">80 000</td><td class="n">155 000</td><td class="n">28.7</td><td class="n">5.3</td><td class="n">5.3</td><td class="n">7.2</td></tr>
+</table>
+<table>
+<tr><th>регион</th><th>топ-5 навыков (% вакансий с навыками)</th><th>топ-5 пар</th><th>топ-3 тройки</th></tr>
+<tr><td>Москва</td><td>javascript 66.4, typescript 56.9, react 46.5, git 30.8, html 23.7</td><td>javascript + typescript 37.9, javascript + react 32.4, react + typescript 32.1, git + javascript 23.0, html + javascript 18.3</td><td>javascript + react + typescript 22.0, javascript + react + redux 12.3, react + redux + typescript 11.8</td></tr>
+<tr><td>Санкт-Петербург</td><td>javascript 69.2, typescript 52.9, react 41.7, git 36.9, html 25.4</td><td>javascript + typescript 36.2, javascript + react 29.4, react + typescript 28.8, git + javascript 28.7, html + javascript 20.7</td><td>javascript + react + typescript 19.7, git + javascript + typescript 14.0, css3 + html5 + javascript 12.8</td></tr>
+<tr><td>Екатеринбург</td><td>javascript 78.1, typescript 53.1, html 46.9, css 42.2, react 41.1</td><td>javascript + typescript 40.6, html + javascript 39.6, css + javascript 35.9, css + html 35.4, git + javascript 31.8</td><td>css + html + javascript 30.2, css + html + typescript 21.4, css + javascript + typescript 20.8</td></tr>
+</table>
+<table>
+<tr><th>фреймворк</th><th>Москва: % / медиана (n)</th><th>СПб: % / медиана (n)</th><th>Екб: % / медиана (n)</th></tr>
+<tr><td>react</td><td class="n">46.5 / 180 000 (292)</td><td class="n">41.7 / 150 000 (133)</td><td class="n">41.1 / 115 000 (41)</td></tr>
+<tr><td>typescript</td><td class="n">56.9 / 200 000 (344)</td><td class="n">52.9 / 152 250 (155)</td><td class="n">53.1 / 140 000 (53)</td></tr>
+<tr><td>vue.js</td><td class="n">14.6 / 170 000 (112)</td><td class="n">19.4 / 120 000 (69)</td><td class="n">16.1 / 117 500 (24)</td></tr>
+<tr><td>angular</td><td class="n">9.0 / 200 000 (58)</td><td class="n">9.2 / 150 000 (22)</td><td class="n">9.4 / - (3)</td></tr>
+<tr><td>jquery</td><td class="n">2.6 / 117 500 (30)</td><td class="n">5.7 / 85 000 (22)</td><td class="n">4.7 / - (5)</td></tr>
+</table>
+<p class="cap">Медиана при n &lt; 10 не показана, слишком мало вакансий с зарплатой</p>
+<ul>
+<li>Москва - 46 % всех frontend-вакансий и медиана 174 тыс, на 24 % выше Петербурга и на 51 % выше Екатеринбурга, но зарплату указывает только 30 % вакансий против 55 % в Екатеринбурге - московская медиана посчитана по меньшей и, скорее всего, смещённой выборке</li>
+<li>в Москве стек «React + Redux + TypeScript» - главная тройка, в Екатеринбурге первая тройка css + html + javascript у 30 % вакансий, html и css в топ-5 навыков с долей 47 % и 42 % против 24 % в Москве - там чаще ищут верстальщика-фронтендера</li>
+<li>Vue в Петербурге популярнее (19.4 % против 14.6 %), но платят за него на 30 тыс меньше, чем за React в том же городе, jQuery там встречается вдвое чаще, чем в Москве</li>
+<li>удалёнка в Москве почти у 40 % вакансий - московские компании нанимают по всей стране, это давит на региональные зарплаты сверху</li>
+<li>джунам везде тяжело: «без опыта» 2.5-5.3 % вакансий, в Екатеринбурге шансов вдвое больше, чем в Москве</li>
+</ul>
+
+<h2 class="pb">7. Профилирование: время и память</h2>
+<p><code>scripts/profile.py</code> запускает команду, каждые 20 мс суммирует RSS процесса и всех дочерних процессов, пик и время по 3 запускам каждого способа (logs/08_profile.log)</p>
+<table>
+<tr><th>способ</th><th>запуск 1</th><th>запуск 2</th><th>запуск 3</th><th>время, среднее</th><th>пик RSS, среднее</th></tr>
+<tr><td>pandas: весь CSV в память</td><td class="n">13.14 s / 1886.8</td><td class="n">13.41 s / 1891.6</td><td class="n">13.21 s / 1885.7</td><td class="n">13.25 s</td><td class="n">1888 MiB</td></tr>
+<tr><td>DuckDB SQL по CSV из S3</td><td class="n">7.27 s / 1057.7</td><td class="n">6.94 s / 1047.6</td><td class="n">6.87 s / 1119.2</td><td class="n">7.02 s</td><td class="n">1075 MiB</td></tr>
+<tr><td>MapReduce, 1 воркер</td><td class="n">19.52 s / 259.4</td><td class="n">19.25 s / 265.3</td><td class="n">19.33 s / 266.0</td><td class="n">19.37 s</td><td class="n">264 MiB</td></tr>
+<tr><td>MapReduce, 4 воркера</td><td class="n">11.79 s / 651.8</td><td class="n">11.48 s / 666.6</td><td class="n">11.57 s / 688.7</td><td class="n">11.61 s</td><td class="n">669 MiB</td></tr>
+<tr><td>MapReduce, 8 воркеров</td><td class="n">11.55 s / 1171.3</td><td class="n">11.55 s / 1202.1</td><td class="n">11.72 s / 1240.4</td><td class="n">11.61 s</td><td class="n">1205 MiB</td></tr>
+<tr><td>MapReduce, 4 воркера, без префильтра</td><td class="n">11.92 s / 710.9</td><td class="n">11.79 s / 671.9</td><td class="n">11.91 s / 685.9</td><td class="n">11.87 s</td><td class="n">690 MiB</td></tr>
+<tr><td>DuckDB SQL по Parquet из S3 (бонус)</td><td class="n">1.67 s / 123.5</td><td class="n">1.45 s / 125.1</td><td class="n">1.45 s / 121.7</td><td class="n">1.52 s</td><td class="n">123 MiB</td></tr>
+</table>
+<p class="cap">В ячейках запусков: время / пик RSS в MiB</p>
+<ul>
+<li>pandas держит в памяти сырые 848 МБ и DataFrame со всеми 23 колонками - пик 1.9 ГБ при файле 0.85 ГБ, на 24 ГБ из описания лабы такой подход просто не влезет в 16 ГБ</li>
+<li>MapReduce на 1 воркере медленнее всех, но память 264 МиБ и не зависит от размера файла - только от размера чанка (32 МиБ) и числа воркеров, файл любого размера пройдёт</li>
+<li>с 1 до 4 воркеров время 19.4 → 11.6 с, с 4 до 8 - не меняется, а память растёт почти вдвое: 26 чанков читаются из RustFS со скоростью ~100-150 МБ/с (чтение всего CSV одним GET в ДЗ2 - 5.6 с, ~150 МБ/с), упираемся в хранилище, а не в CPU</li>
+<li>DuckDB быстрее моего MapReduce на 40 % - векторный парсер CSV на C++ и потоки вместо процессов, но память 1 ГБ: самосоединения по триплетам он строит в хэш-таблицах</li>
+</ul>
+
+<h2>8. Бонус: оптимизация до и после</h2>
+<table>
+<tr><th>что меняю</th><th>до</th><th>после</th><th>эффект</th></tr>
+<tr><td>DuckDB: CSV → Parquet (ZSTD) в S3, читаются только нужные колонки</td><td class="n">7.02 s, 1075 MiB</td><td class="n">1.52 s, 123 MiB</td><td>время -78 %, память -89 %</td></tr>
+<tr><td>MapReduce: префильтр строки по подстроке роли до csv-парсера</td><td class="n">11.87 s, 690 MiB</td><td class="n">11.61 s, 669 MiB</td><td>-2 %, парсится 87 803 строки вместо 229 388</td></tr>
+<tr><td>MapReduce: 1 → 4 воркера</td><td class="n">19.37 s, 264 MiB</td><td class="n">11.61 s, 669 MiB</td><td>-40 % времени за +405 MiB</td></tr>
+</table>
+<pre>$ python scripts/to_parquet.py
+s3://hh-lake/curated/it_vacancies_2024.parquet: 169030666 bytes, 10.5 s
+duckdb_sql_parquet SUMMARY: time mean 1.52 s (min 1.45, max 1.67), peak RSS mean 123.4 MiB (min 121.7, max 125.1)
+$ python -m hhmr.verify --duck results/profile/duckdb_parquet
+k=2 pairs_k2: mapreduce rows=23474 sum=122408 | duckdb rows=23474 sum=122408 | mismatched keys=0
+RESULT: MapReduce == DuckDB</pre>
+<p>Parquet в 5 раз меньше CSV (169 МБ против 848 МБ), переконвертация один раз 10.5 с окупается уже со второго запроса, результат тот же<br>
+Префильтр почти ничего не дал - map ограничен чтением из S3, а не парсингом, это видно и по 8 воркерам</p>
+
+<h2>9. Результаты в хранилище</h2>
+<img src="img/crop_s3_results_mapreduce.png" style="width: 70%">
+<img src="img/crop_s3_results_duckdb.png" style="width: 70%">
+<p class="cap">s3://hh-lake/results/mapreduce и results/duckdb: навыки, пары, тройки (k = 1, 2, 3), рядом results/analysis/ и curated/ с Parquet</p>
+
+</body>
+</html>
