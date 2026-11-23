@@ -26,14 +26,18 @@
 
 <h1>ДЗ3 - MapReduce и DuckDB по вакансиям Frontend</h1>
 <p class="meta">Ларкин Григорий, ИИИ-3-ИнжДан-1-5, вариант 8 - Программист, разработчик Frontend<br>
-Прогон 24.11.2026 00:57-01:01 одним <code>scripts/run_all.sh</code>, Windows 11, i5-10600KF (6 ядер / 12 потоков), 16 ГБ RAM, RustFS 1.0.6 в Docker, Python 3.13, DuckDB 2.0.1<br>
-Код: <code>hhmr/</code>, журналы: <code>logs/</code></p>
+Прогон 24.11.2026 00:57-01:03 одним <code>scripts/run_all.sh</code>, Windows 11, i5-10600KF (6 ядер / 12 потоков), 16 ГБ RAM, RustFS 1.0.6 в Docker, Python 3.13, DuckDB 2.0.1<br>
+Код: <code>hhmr/</code>, журналы: <code>logs/</code><br>
+В выдержках из логов пропущенные строки и сокращения внутри строк обозначены «...»</p>
 
 <h2>1. Хранилище и данные</h2>
 <p>RustFS из ДЗ2: тот же compose на 4 папки-диска (EC 2+2), тома пересозданы с нуля в начале прогона, бакет <code>hh-lake</code>, CSV <code>raw/it_vacancies_2024.csv</code> 847 619 384 байт, 229 388 вакансий hh.ru за 2024</p>
-<pre>$ storage   (docker compose down -v; docker compose up -d)
-rustfs    rustfs/rustfs:1.0.6   "/etc/rustfs/entrypo…"   rustfs    4 seconds ago   Up 4 seconds   0.0.0.0:9000-9001->9000-9001/tcp
+<pre>$ storage      (функция в run_all.sh: docker compose down -v, docker compose up -d, docker compose ps)
+...
+NAME      IMAGE                 COMMAND                  SERVICE   CREATED         STATUS         PORTS
+rustfs    rustfs/rustfs:1.0.6   "/etc/rustfs/entrypo…"   rustfs    4 seconds ago   Up 4 seconds   0.0.0.0:9000-9001->9000-9001/tcp, [::]:9000-9001->9000-9001/tcp
 $ .venv/Scripts/python.exe scripts/load_s3.py
+# 2026-11-24T00:57:55+03:00
 bucket hh-lake created
 put s3://hh-lake/raw/it_vacancies_2024.csv 847619384 bytes in 7.5 s
    847619384  2026-11-23 21:58  raw/it_vacancies_2024.csv</pre>
@@ -60,7 +64,8 @@ React/Vue/Angular без frontend в названии                         15
   исключено: бэкенд/Node/язык бэкенда                              636         523
 не взято: JS/TS без frontend и фреймворка                         1766        1401
 не взято: верстальщики                                             318         247
-итого вариант 8                                                   6707        5044</pre>
+итого вариант 8                                                   6707        5044
+исключённые группы пересекаются, сумма больше общего числа</pre>
 <p>Не взял 1 766 вакансий «JavaScript/TypeScript-разработчик» без слова frontend и фреймворка - среди них много Node и fullstack, по названию не отличить<br>
 Не взял 318 «верстальщиков» - это отдельная роль без программирования интерфейса, в выборке фронтенда она занизила бы зарплаты</p>
 
@@ -75,6 +80,7 @@ React/Vue/Angular без frontend в названии                         15
 <li>master перезапускает упавшую map-задачу (до 3 попыток), читает только закоммиченную попытку, сохраняет итог в <code>results/mapreduce/</code> и чистит tmp</li>
 </ul>
 <pre>$ .venv/Scripts/python.exe -m hhmr.mapreduce --workers 4 --chunk-mb 32 --reducers 4
+# 2026-11-24T00:58:14+03:00
 00:58:15 run 20261124-005815: s3://hh-lake/raw/it_vacancies_2024.csv 847619384 bytes, 26 map tasks by 32 MiB, 4 reducers, 4 workers, prefilter=True
 00:58:17 map   0 attempt 1 ok   1.4 s: lines=8969 variant=248 keys=13364
 ...
@@ -83,22 +89,32 @@ React/Vue/Angular без frontend в названии                         15
 00:58:23 reduce 1 ok   0.3 s: 49322 keys
 00:58:23 reduce 2 ok   0.3 s: 49173 keys
 00:58:23 reduce 3 ok   0.3 s: 48908 keys
-00:58:24 counters: {"bytes": 847689542, "distinct_keys": 409468, "emit_k1": 33688, "emit_k2": 132706, "emit_k3": 434863,
-                    "lines": 229388, "parsed": 87803, "variant": 6707, "with_skills": 5044}
+00:58:24 counters: {"bytes": 847689542, "distinct_keys": 409468, "emit_k1": 33688, "emit_k2": 132706, "emit_k3": 434863, "lines": 229388, "parsed": 87803, "variant": 6707, "with_skills": 5044}
 00:58:24 saved s3://hh-lake/results/mapreduce/skills_k1.csv: 1570 rows, sum n = 33688
+...
 00:58:24 saved s3://hh-lake/results/mapreduce/pairs_k2.csv: 24448 rows, sum n = 132706
+...
 00:58:25 saved s3://hh-lake/results/mapreduce/triples_k3.csv: 170910 rows, sum n = 434863
+...
 00:58:25 done: map 8.2 s, reduce 0.7 s, total 10.7 s, tmp objects removed 104</pre>
 <p>Combiner сжал 33 688 + 132 706 + 434 863 = 601 257 эмитов до 409 468 записей в shuffle (-32 %), после reduce 1 570 + 24 448 + 170 910 = 196 928 уникальных ключей = 49 525 + 49 322 + 49 173 + 48 908 по партициям</p>
 
 <h3>Отказ маппера</h3>
 <p><code>--fail-map 7</code> роняет первую попытку задачи 7 после чтения куска, master её перезапускает, результат тот же (logs/05, сверка logs/06)</p>
-<pre>00:58:43 map   7 attempt 1 FAILED: injected failure in map 7 attempt 1
+<pre>logs/05_mapreduce_fail_mapper.log
+...
+00:58:43 map   7 attempt 1 FAILED: injected failure in map 7 attempt 1
 00:58:43 map   7 rescheduled, attempt 2
+...
 00:58:48 map   7 attempt 2 ok   0.5 s: lines=9063 variant=244 keys=11005
-00:58:49 counters: {... "emit_k2": 132706, "emit_k3": 434863, ... "variant": 6707, "with_skills": 5044}
+...
+00:58:49 counters: {"bytes": 847689542, "distinct_keys": 409468, "emit_k1": 33688, "emit_k2": 132706, "emit_k3": 434863, "lines": 229388, "parsed": 87803, "variant": 6707, "with_skills": 5044}
+...
 00:58:51 done: map 8.3 s, reduce 0.6 s, total 10.7 s, tmp objects removed 104
+
+logs/06_verify_after_fail.log
 $ .venv/Scripts/python.exe -m hhmr.verify
+...
 RESULT: MapReduce == DuckDB</pre>
 
 <h2>3. SQL в DuckDB</h2>
@@ -124,10 +140,14 @@ JOIN vs b ON a.vacancy_id = b.vacancy_id AND a.skill &lt; b.skill
 JOIN vs c ON b.vacancy_id = c.vacancy_id AND b.skill &lt; c.skill
 GROUP BY ALL</pre>
 <pre>$ .venv/Scripts/python.exe -m hhmr.duck
+...
 variant vacancies: 6707, with skills: 5044, load 5.6 s
-saved s3://hh-lake/results/duckdb/skills_k1.csv: 1570 rows, sum n = 33688
-saved s3://hh-lake/results/duckdb/pairs_k2.csv: 24448 rows, sum n = 132706
-saved s3://hh-lake/results/duckdb/triples_k3.csv: 170910 rows, sum n = 434863
+saved s3://hh-lake/results/duckdb/skills_k1.csv: 1570 rows, sum n = 33688, 0.0 s
+...
+saved s3://hh-lake/results/duckdb/pairs_k2.csv: 24448 rows, sum n = 132706, 0.1 s
+...
+saved s3://hh-lake/results/duckdb/triples_k3.csv: 170910 rows, sum n = 434863, 0.4 s
+...
 done: total 6.1 s</pre>
 
 <h2>4. Сверка результатов</h2>
@@ -155,15 +175,26 @@ done: total 6.1 s</pre>
 
 <h3>Почему пар и троек так много</h3>
 <p>Вакансия с n навыками даёт C(n,2) = n(n-1)/2 пар и C(n,3) = n(n-1)(n-2)/6 троек, рост полиномиальный по n</p>
-<pre>vacancies  sum_c1  sum_c2  sum_c3  avg_n  median_n  max_n
-     5044   33688  132706  434863   6.68       6.0     30
+<pre>рост числа сочетаний: вакансия с n навыками даёт C(n,2) пар и C(n,3) троек
+┌───────────┬────────┬────────┬────────┬────────┬──────────┬───────┐
+│ vacancies │ sum_c1 │ sum_c2 │ sum_c3 │ avg_n  │ median_n │ max_n │
+│   int64   │ int128 │ int128 │ int128 │ double │  double  │ int64 │
+├───────────┼────────┼────────┼────────┼────────┼──────────┼───────┤
+│      5044 │  33688 │ 132706 │ 434863 │   6.68 │      6.0 │    30 │
+└───────────┴────────┴────────┴────────┴────────┴──────────┴───────┘
 
-skills_per_vacancy  vacancies   pairs  triples
-1-5                      2317   13454    10808
-6-10                     2046   52592   106754
-11-15                     529   38410   138248
-16-20                     113   16599    87503
-21+                        39   11651    91550</pre>
+┌────────────────────┬───────────┬────────┬─────────┐
+│ skills_per_vacancy │ vacancies │ pairs  │ triples │
+│      varchar       │   int64   │ int128 │ int128  │
+├────────────────────┼───────────┼────────┼─────────┤
+│ 1-5                │      2317 │  13454 │   10808 │
+│ 6-10               │      2046 │  52592 │  106754 │
+│ 11-15              │       529 │  38410 │  138248 │
+│ 16-20              │       113 │  16599 │   87503 │
+│ 21+                │        39 │  11651 │   91550 │
+└────────────────────┴───────────┴────────┴─────────┘
+
+RESULT: MapReduce == DuckDB</pre>
 <p>Сумма C(n,k) по вакансиям в точности равна сумме счётчиков в результатах (33 688, 132 706, 434 863) - ещё одна контрольная точка<br>
 Одна вакансия с 30 навыками даёт C(30,3) = 4 060 троек, 39 вакансий с 21+ навыками дают 21 % всех троек, а 2 317 вакансий с 1-5 навыками - 2.5 %<br>
 Уникальных ключей: 1 570 навыков, 24 448 пар, 170 910 троек, большинство троек встречаются 1 раз, поэтому для зарплат дальше нужен порог по числу вакансий</p>
@@ -234,7 +265,7 @@ skills_per_vacancy  vacancies   pairs  triples
 
 <h3>Что из этого видно</h3>
 <ul>
-<li>выше медианы навыки сложных SPA: Angular (172 вакансии, +25 тыс), RxJS, WebSocket, MobX, Jest, к ним добавляются Docker и PostgreSQL</li>
+<li>выше медианы навыки сложных SPA: Angular (172 вакансии с зарплатой, +25 тыс), RxJS, WebSocket, MobX, Jest, к ним добавляются Docker и PostgreSQL</li>
 <li>Angular даёт самую большую прибавку в парах: с css +95 тыс, с javascript +44.5 тыс, тройка angular + css + javascript +97.5 тыс</li>
 <li>ниже медианы jQuery, AJAX, PHP, 1С-Битрикс, «адаптивная / кроссбраузерная верстка», Figma: от разработчика ждут вёрстки и правки сайта на старом стеке</li>
 <li>React сам по себе +15 тыс к медиане (149 820), но в паре с jQuery или PHP медиана 85 000, с «кроссбраузерной версткой» 90 000</li>
@@ -286,9 +317,9 @@ skills_per_vacancy  vacancies   pairs  triples
 </table>
 <p class="cap">В ячейках запусков: время / пик RSS в MiB</p>
 <ul>
-<li>pandas держит в памяти сырые 848 МБ и DataFrame со всеми 23 колонками - пик 1.9 ГБ при файле 0.85 ГБ</li>
+<li>pandas держит в памяти сырые 848 МБ и DataFrame со всеми 23 колонками - пик 1.8 ГиБ (1888 MiB) при файле 0.85 ГБ</li>
 <li>у MapReduce память map-воркера определяется чанком (32 МиБ), а не файлом: 1 воркер - 257 MiB, каждый следующий добавляет около 130 MiB, при этом master держит все уникальные ключи (196 928 после reduce), и с ростом данных растёт именно он</li>
-<li>с 1 до 4 воркеров время 17.6 → 11.5 с, с 4 до 8 не уменьшается (12.1 с), а память растёт почти вдвое, 848 МБ / 11.5 с ≈ 74 МБ/с - упираемся в чтение из RustFS через Docker на Windows, а не в CPU</li>
+<li>с 1 до 4 воркеров время 17.6 → 11.5 с, с 4 до 8 не уменьшается (12.1 с), а память растёт почти вдвое<br>map-фаза в прогоне logs/02 заняла 8.2 с, это ≈103 МБ/с по 848 МБ, DuckDB читает тот же объект и считает всё за 7.2 с (≈118 МБ/с), так что 8 воркеров при этом хранилище почти ничего не добавляют, а остаток времени MapReduce - запуск процессов, reduce и запись итогов в S3</li>
 <li>DuckDB быстрее моего MapReduce на 37 %, память 1 ГБ уходит на чтение CSV (all_varchar, все 23 колонки), самосоединения тут не главное: тот же SQL по Parquet, где читаются только нужные колонки, занимает 127 MiB</li>
 </ul>
 
@@ -300,12 +331,16 @@ skills_per_vacancy  vacancies   pairs  triples
 <tr><td>MapReduce: 1 → 4 воркера</td><td class="n">17.61 s, 257 MiB</td><td class="n">11.47 s, 647 MiB</td><td>-35 % времени за +390 MiB</td></tr>
 </table>
 <pre>$ .venv/Scripts/python.exe scripts/to_parquet.py
+# 2026-11-24T00:59:06+03:00
 s3://hh-lake/curated/it_vacancies_2024.parquet: 169030666 bytes, 10.2 s
+...
 $ .venv/Scripts/python.exe -m hhmr.verify --duck results/profile/duckdb_parquet
+...
 k=2 pairs_k2: mapreduce rows=24448 sum=132706 | duckdb rows=24448 sum=132706 | mismatched keys=0
+...
 RESULT: MapReduce == DuckDB</pre>
 <p>Parquet в 5 раз меньше CSV (169 МБ против 848 МБ), переконвертация один раз 10.2 с окупается со второго запроса, результат тот же<br>
-Префильтр дал немного: map ограничен чтением из S3, а парсинг - малая часть времени</p>
+Префильтр дал немного: csv-парсинг - малая часть времени map</p>
 
 <h2>9. Результаты в хранилище</h2>
 <img src="img/crop_s3_results_mapreduce.png" style="width: 62%">
