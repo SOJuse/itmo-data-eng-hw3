@@ -267,13 +267,27 @@ RESULT: MapReduce == DuckDB</pre>
 <ul>
 <li>выше медианы навыки сложных SPA: Angular (172 вакансии с зарплатой, +25 тыс), RxJS, WebSocket, MobX, Jest, к ним добавляются Docker и PostgreSQL</li>
 <li>Angular даёт самую большую прибавку в парах: с css +95 тыс, с javascript +44.5 тыс, тройка angular + css + javascript +97.5 тыс</li>
-<li>ниже медианы jQuery, AJAX, PHP, 1С-Битрикс, «адаптивная / кроссбраузерная верстка», Figma: от разработчика ждут вёрстки и правки сайта на старом стеке</li>
+<li>ниже медианы jQuery, AJAX, PHP, 1С-Битрикс, «адаптивная / кроссбраузерная верстка», Figma: видимо, от разработчика тут ждут вёрстки и правки сайта на старом стеке</li>
 <li>React сам по себе +15 тыс к медиане (149 820), но в паре с jQuery или PHP медиана 85 000, с «кроссбраузерной версткой» 90 000</li>
 <li>оговорка: react, react.js и reactjs на hh - разные теги, у пар и троек с react.js и reactjs медианы выше, но это 26-36 вакансий, такой тег скорее говорит о том, как работодатель заполняет навыки, чем о стоимости навыка</li>
 </ul>
 
 <h2>6. Три региона: Москва, Санкт-Петербург, Екатеринбург</h2>
-<p>Три крупнейших по числу frontend-вакансий города</p>
+<p>Три крупнейших по числу frontend-вакансий города<br>
+Код - <code>hhmr/analysis.py</code>, DuckDB по тем же данным из S3, сводка и топ навыков по регионам (пары и тройки так же, через self-join <code>a.skill &lt; b.skill</code>):</p>
+<pre>SELECT fe.area AS area, count(*) AS vacancies,
+       count(s.salary) AS with_salary, round(100 * count(s.salary) / count(*), 1) AS salary_pct,
+       round(median(s.salary)) AS median, round(quantile_cont(s.salary, 0.25)) AS p25,
+       round(quantile_cont(s.salary, 0.75)) AS p75,
+       round(100 * avg((schedule = 'Удаленная работа')::INT), 1) AS remote_pct, ...
+FROM fe LEFT JOIN sal s USING (vacancy_id) ...
+WHERE fe.area IN ({regions}) GROUP BY ALL ORDER BY vacancies DESC
+
+SELECT area, skill, cnt, round(100 * cnt / t.n, 1) AS pct FROM (
+    SELECT area, skill, count(*) AS cnt,
+           row_number() OVER (PARTITION BY area ORDER BY count(*) DESC, skill) AS rk
+    FROM rvs GROUP BY area, skill) JOIN rtot t USING (area)
+WHERE rk &lt;= 5 ORDER BY area, rk</pre>
 <table>
 <tr><th>регион</th><th>вакансий</th><th>с з/п</th><th>% с з/п</th><th>медиана</th><th>p25</th><th>p75</th><th>удалёнка %</th><th>без опыта %</th><th>6+ лет %</th><th>навыков на вакансию</th></tr>
 <tr><td>Москва</td><td class="n">3035</td><td class="n">916</td><td class="n">30.2</td><td class="n">175 000</td><td class="n">130 000</td><td class="n">225 000</td><td class="n">40.2</td><td class="n">2.5</td><td class="n">8.5</td><td class="n">6.4</td></tr>
@@ -319,7 +333,7 @@ RESULT: MapReduce == DuckDB</pre>
 <ul>
 <li>pandas держит в памяти сырые 848 МБ и DataFrame со всеми 23 колонками - пик 1.8 ГиБ (1888 MiB) при файле 0.85 ГБ</li>
 <li>у MapReduce память map-воркера определяется чанком (32 МиБ), а не файлом: 1 воркер - 257 MiB, каждый следующий добавляет около 130 MiB, при этом master держит все уникальные ключи (196 928 после reduce), и с ростом данных растёт именно он</li>
-<li>с 1 до 4 воркеров время 17.6 → 11.5 с, с 4 до 8 не уменьшается (12.1 с), а память растёт почти вдвое<br>map-фаза в прогоне logs/02 заняла 8.2 с, это ≈103 МБ/с по 848 МБ, DuckDB читает тот же объект и считает всё за 7.2 с (≈118 МБ/с), так что 8 воркеров при этом хранилище почти ничего не добавляют, а остаток времени MapReduce - запуск процессов, reduce и запись итогов в S3</li>
+<li>с 1 до 4 воркеров время 17.6 → 11.5 с, с 4 до 8 не уменьшается (12.1 с), а память растёт почти вдвое<br>map-фаза в прогоне logs/02 заняла 8.2 с, это ≈103 МБ/с по 848 МБ, DuckDB читает тот же объект и считает всё за 7.2 с (≈118 МБ/с)<br>видимо, упираемся в чтение из RustFS, поэтому 8 воркеров почти ничего не добавляют, а остаток времени MapReduce - запуск процессов, reduce и запись итогов в S3</li>
 <li>DuckDB быстрее моего MapReduce на 37 %, память 1 ГБ уходит на чтение CSV (all_varchar, все 23 колонки), самосоединения тут не главное: тот же SQL по Parquet, где читаются только нужные колонки, занимает 127 MiB</li>
 </ul>
 
@@ -340,7 +354,7 @@ k=2 pairs_k2: mapreduce rows=24448 sum=132706 | duckdb rows=24448 sum=132706 | m
 ...
 RESULT: MapReduce == DuckDB</pre>
 <p>Parquet в 5 раз меньше CSV (169 МБ против 848 МБ), переконвертация один раз 10.2 с окупается со второго запроса, результат тот же<br>
-Префильтр дал немного: csv-парсинг - малая часть времени map</p>
+Префильтр дал немного, видимо, csv-парсинг - малая часть времени map</p>
 
 <h2>9. Результаты в хранилище</h2>
 <img src="img/crop_s3_results_mapreduce.png" style="width: 62%">
